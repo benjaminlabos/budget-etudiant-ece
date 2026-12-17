@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Budget étudiant",
+  "short_name": "Budget étudiant",
+  "description": "Le reste à dépenser, aujourd’hui et par catégorie.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f6f0",
+  "theme_color": "#f6f6f0",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

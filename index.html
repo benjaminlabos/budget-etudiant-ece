@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f6f0">
+  <meta name="description" content="Un budget du jour pour les étudiants, après les dépenses fixes.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css?v=8">
+  <script src="./budget.js?v=8" defer></script>
+  <script src="./app.js?v=8" defer></script>
+  <title>Budget étudiant</title>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="identity"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Budget étudiant</div>
+    </header>
+    <noscript><p class="notice">Active JavaScript pour utiliser le prototype.</p></noscript>
+    <p id="storage-note" class="notice" role="status" hidden></p>
+    <main>
+      <section id="welcome" class="welcome" aria-labelledby="welcome-title" hidden>
+        <div class="welcome-card">
+          <span class="welcome-mark mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <h1 id="welcome-title">Combien te reste-t-il pour aujourd’hui&nbsp;?</h1>
+          <p>Indique ton budget et tes charges. Tes enveloppes s’adaptent aux dépenses que tu enregistres chaque mois.</p>
+          <button data-view="settings" class="primary" type="button">Créer mon budget</button>
+          <a class="quiet" href="./budget-etudiant-sources.zip" download>Télécharger les sources</a>
+        </div>
+      </section>
+
+      <section id="dashboard" aria-labelledby="today-title" hidden>
+        <div class="month-row"><p id="today-date"></p></div>
+        <div class="overview">
+          <section id="balance-card" class="balance-card" aria-labelledby="today-title">
+            <div class="card-motif" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="balance-content">
+              <h1 id="today-title">Reste aujourd’hui</h1>
+              <p id="daily-left" class="hero-number"></p>
+              <p class="card-description"><strong id="today-spent"></strong> dépensés aujourd’hui</p>
+            </div>
+            <dl class="card-details">
+              <div><dt>Reste cette semaine</dt><dd id="week-left"></dd><dd id="week-range" class="card-period"></dd></div>
+              <div><dt>Reste ce mois-ci</dt><dd id="month-left"></dd><dd id="days-left" class="card-period"></dd></div>
+            </dl>
+          </section>
+          <div class="overview-action">
+            <button id="add-expense" class="primary add-button" type="button"><span aria-hidden="true">+</span> Ajouter une dépense</button>
+          </div>
+        </div>
+        <section class="envelopes" aria-labelledby="envelopes-title">
+          <div class="section-heading">
+            <h2 id="envelopes-title">Tes enveloppes</h2>
+            <button data-view="settings" class="quiet" type="button">Modifier le budget</button>
+          </div>
+          <ul id="envelope-list" class="envelope-list"></ul>
+        </section>
+      </section>
+
+      <section id="review" aria-labelledby="review-title" hidden>
+        <h1 id="review-title" class="page-title">Bilan hebdomadaire</h1>
+        <div class="review-period">
+          <button id="review-previous" class="week-button" type="button" aria-label="Semaine précédente">‹</button>
+          <div aria-live="polite">
+            <p id="review-range"></p>
+            <p id="review-status" class="review-status"></p>
+          </div>
+          <button id="review-next" class="week-button" type="button" aria-label="Semaine suivante">›</button>
+        </div>
+        <section class="review-spending" aria-labelledby="spending-title">
+          <h2 id="spending-title">Répartition des dépenses</h2>
+          <div class="review-chart">
+            <div id="review-donut" class="review-donut">
+              <div class="donut-center"><span>Dépensé</span><strong id="review-spent"></strong></div>
+            </div>
+            <ul id="review-legend" class="review-legend"></ul>
+          </div>
+          <p id="review-empty" class="review-note" hidden>Aucune dépense saisie cette semaine.</p>
+          <dl class="review-totals">
+            <div><dt>Prévu</dt><dd id="review-planned"></dd></div>
+            <div><dt>Reste</dt><dd id="review-left"></dd></div>
+          </dl>
+        </section>
+        <section class="review-comparison" aria-labelledby="comparison-title">
+          <h2 id="comparison-title">Prévu et dépensé</h2>
+          <ul id="review-rows" class="comparison-list"></ul>
+        </section>
+      </section>
+
+      <section id="history" aria-labelledby="history-title" hidden>
+        <h1 id="history-title" class="page-title">Historique</h1>
+        <p id="history-period" class="subtitle"></p>
+        <ul id="history-list" class="history-list"></ul>
+        <p id="history-empty" class="notice" hidden>Aucune dépense saisie ce mois-ci.</p>
+      </section>
+
+      <section id="settings" aria-labelledby="settings-title" hidden>
+        <h1 id="settings-title" class="page-title">Budget du mois</h1>
+        <p id="settings-period" class="subtitle"></p>
+        <form id="budget-form" class="budget-form">
+          <fieldset>
+            <legend>Montant de départ</legend>
+            <label>Budget disponible pour le mois<span class="money-field"><input name="income" inputmode="decimal" required maxlength="12" placeholder="850,00" aria-label="Budget de départ en euros"><span aria-hidden="true">€</span></span></label>
+          </fieldset>
+          <fieldset>
+            <legend>Montants à réserver</legend>
+            <label>Loyer<span class="money-field"><input name="rent" inputmode="decimal" maxlength="12" placeholder="0" aria-label="Loyer en euros"><span aria-hidden="true">€</span></span></label>
+            <label>Autres charges fixes<span class="money-field"><input name="fixed" inputmode="decimal" maxlength="12" placeholder="0" aria-label="Autres charges fixes en euros"><span aria-hidden="true">€</span></span></label>
+            <label class="saving-option"><input type="checkbox" name="savingsEnabled" aria-describedby="savings-rule"><span>Mettre de côté</span><strong id="savings-preview" hidden></strong></label>
+            <p id="savings-rule" class="setting-note">10 % de ce qu’il reste après le loyer et les charges.</p>
+            <p id="savings-migration" class="setting-note" hidden></p>
+          </fieldset>
+          <section class="allocation" aria-labelledby="allocation-title">
+            <h2 id="allocation-title">Enveloppes calculées</h2>
+            <p id="allocation-source"></p>
+            <p id="allocation" aria-live="polite"></p>
+            <dl id="allocation-list"></dl>
+            <dl id="allocation-buffer" class="allocation-buffer" hidden><dt>Marge non répartie</dt><dd id="allocation-margin"></dd></dl>
+            <details class="allocation-sources">
+              <summary>Sources des repères</summary>
+              <ul>
+                <li><a href="https://fage26.ethicweb.fr/wp-content/uploads/2026/09/DP-ICDR-2026_compressed.pdf#page=5" target="_blank" rel="noopener noreferrer">Courses et loisirs · FAGE 2026</a></li>
+                <li><a href="https://ove.etudiant.gouv.fr/wp-content/uploads/2024/03/OVE-BROCHURE-REPERES-CDV2023-1-1.pdf#page=27" target="_blank" rel="noopener noreferrer">Transport et études · OVE 2023</a></li>
+              </ul>
+            </details>
+          </section>
+          <p id="budget-error" class="form-error" role="alert" hidden></p>
+          <button class="primary" type="submit">Enregistrer le budget</button>
+        </form>
+      </section>
+    </main>
+
+    <nav id="navigation" aria-label="Navigation principale" hidden>
+      <button data-view="dashboard" type="button"><span class="nav-icon nav-card" aria-hidden="true"></span>Aujourd’hui</button>
+      <button data-view="review" type="button"><span class="nav-icon nav-review" aria-hidden="true"></span>Bilan</button>
+      <button data-view="history" type="button"><span class="nav-icon nav-list" aria-hidden="true"></span>Historique</button>
+      <button data-view="settings" type="button"><span class="nav-icon nav-budget" aria-hidden="true"></span>Budget</button>
+    </nav>
+  </div>
+
+  <dialog id="expense-dialog" aria-labelledby="expense-title">
+    <form id="expense-form" class="expense-form">
+      <div class="section-heading"><h2 id="expense-title">Ajouter une dépense</h2><button id="close-expense" type="button" class="quiet">Fermer</button></div>
+      <label>Montant<span class="money-field"><input name="amount" inputmode="decimal" required maxlength="12" placeholder="0,00" aria-label="Montant de la dépense en euros" autofocus><span aria-hidden="true">€</span></span></label>
+      <label>Catégorie<select name="category"><option value="groceries">Courses</option><option value="leisure">Loisirs</option><option value="other">Autres dépenses</option></select></label>
+      <label>Date<input type="date" name="date" required></label>
+      <label>Libellé <span class="optional">facultatif</span><input name="label" maxlength="60" placeholder="Ex. Courses de la semaine"></label>
+      <p id="expense-warning" class="notice warning" aria-live="polite" hidden></p>
+      <p id="expense-error" class="form-error" role="alert" hidden></p>
+      <button id="save-expense" class="primary" type="submit">Enregistrer la dépense</button>
+      <button id="delete-expense" class="quiet danger" type="button" hidden>Supprimer cette dépense</button>
+    </form>
+  </dialog>
+  <p class="sr-only" id="announcement" role="status"></p>
+</body>
+</html>
