@@ -9,9 +9,10 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=8">
-  <script src="./budget.js?v=8" defer></script>
-  <script src="./app.js?v=8" defer></script>
+  <link rel="stylesheet" href="./style.css?v=9">
+  <script src="./budget.js?v=9" defer></script>
+  <script src="./database.js?v=9" defer></script>
+  <script src="./app.js?v=9" defer></script>
   <title>Budget étudiant</title>
 </head>
 <body>
@@ -58,6 +59,17 @@
           </div>
           <ul id="envelope-list" class="envelope-list"></ul>
         </section>
+        <details class="calculation">
+          <summary>Comment est calculé mon budget ?</summary>
+          <p id="calc-plan"></p>
+          <p id="calc-margin"></p>
+          <dl>
+            <dt>Aujourd’hui</dt><dd id="calc-day"></dd>
+            <dt>Cette semaine</dt><dd id="calc-week"></dd>
+            <dt>Ce mois-ci</dt><dd id="calc-month"></dd>
+          </dl>
+          <p>Les repères du jour et de la semaine sont arrondis au centime inférieur par catégorie. Un dépassement reste visible et ne bloque aucun achat.</p>
+        </details>
       </section>
 
       <section id="review" aria-labelledby="review-title" hidden>
@@ -129,6 +141,7 @@
           </section>
           <p id="budget-error" class="form-error" role="alert" hidden></p>
           <button class="primary" type="submit">Enregistrer le budget</button>
+          <p class="setting-note">Tes données restent dans ce navigateur, sur cet appareil. Effacer les données du site supprime aussi ton historique.</p>
         </form>
       </section>
     </main>

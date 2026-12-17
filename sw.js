@@ -1,4 +1,4 @@
-const release = 8;
+const release = 9;
 const version = `budget-etudiant-app-v${release}`;
 const indexUrl = new URL('./index.html', self.registration.scope).href;
 // Cache the index and its matching, versioned assets as one release.
@@ -6,6 +6,7 @@ const resources = [
   indexUrl,
   `./style.css?v=${release}`,
   `./budget.js?v=${release}`,
+  `./database.js?v=${release}`,
   `./app.js?v=${release}`,
   './manifest.webmanifest',
   './icon-192.png',

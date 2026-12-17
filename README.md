@@ -1,6 +1,6 @@
 # Budget étudiant
 
-Prototype mobile du PFE #PFE27-P-3522. Le budget personnel et les dépenses sont enregistrés dans le navigateur utilisé.
+Prototype mobile du PFE #PFE27-P-3522. L’application fonctionne sans compte. Les budgets et les achats sont enregistrés dans IndexedDB sur l’appareil utilisé.
 
 ## Lancer le prototype
 
@@ -9,6 +9,19 @@ Prototype mobile du PFE #PFE27-P-3522. Le budget personnel et les dépenses sont
 3. Ajouter une dépense pour mettre à jour les repères. Dans **Bilan**, les flèches permettent de consulter les semaines enregistrées.
 
 Le dossier peut être servi tel quel par un hébergement statique HTTPS pour tester depuis un téléphone. L’installation sur l’écran d’accueil et le fonctionnement hors connexion passent par le navigateur, avec HTTPS ou localhost. Le prototype s’ouvre aussi depuis `index.html` directement, selon les réglages de stockage du navigateur.
+
+## Stockage local
+
+L’hébergement fournit les fichiers de l’application. Après la première ouverture en ligne, le service worker met en cache les fichiers nécessaires au fonctionnement hors ligne. Les saisies restent dans le navigateur. Un autre navigateur ou un autre appareil a son propre historique. Effacer les données du site peut supprimer cet historique.
+
+Au premier lancement de cette version sur la même origine et dans le même profil, `database.js` importe l’ancien historique `budget-etudiant.v1` dans la base `budget-etudiant`. La copie d’origine est retirée uniquement après la réussite de la transaction. En cas d’échec, conserver les données du site et vérifier les autorisations de stockage.
+
+| Collection IndexedDB | Clé | Informations enregistrées |
+| --- | --- | --- |
+| `budgets` | `month` (AAAA-MM) | Budget de départ, loyer, charges, option d’épargne et numéro de révision |
+| `expenses` | `[month, id]` | Date, catégorie, montant en centimes, libellé et ordre de saisie |
+
+Chaque achat appartient à un seul mois. Une modification écrit le budget et les achats concernés dans une même transaction. Le contrôle de révision empêche un ancien onglet d’écraser une modification plus récente. Les soldes et les ajustements sont recalculés à partir des saisies.
 
 ## Règle de calcul
 

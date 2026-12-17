@@ -1,5 +1,4 @@
 const byId = id => document.getElementById(id);
-const storageKey = 'budget-etudiant.v1';
 const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 const longDate = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 const dayAndMonth = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
@@ -10,30 +9,47 @@ const budgetForm = byId('budget-form');
 const expenseForm = byId('expense-form');
 const dialog = byId('expense-dialog');
 const routeIds = ['welcome', 'dashboard', 'review', 'history', 'settings'];
-let storageNote = '';
-const months = readMonths();
+let db;
+let months;
+let saving = false;
 let liveDate = new Date();
 let activeView = '';
 let reviewStart = '';
 let editingId = null;
 let returnFocus = null;
 
-function readMonths() {
+async function start() {
+  const notice = message => paragraph('storage-note', message);
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
-    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+    db = await BudgetDB.open(
+      () => notice('Ferme les autres onglets de Budget étudiant pour terminer la mise à jour.'),
+      () => notice('La base locale a changé. Recharge la page avant de continuer.')
+    );
+    months = await BudgetDB.read(db);
   } catch {
-    storageNote = 'Le budget enregistré est inaccessible. Les données actuelles restent disponibles tant que cette page est ouverte.';
-    return {};
+    notice('Impossible d’ouvrir la base locale. Vérifie que le stockage est autorisé, puis recharge la page sans effacer les données du site.');
+    return;
   }
+  notice('');
+  liveDate = new Date();
+  view(current() ? 'dashboard' : 'welcome', false);
+  window.setInterval(refreshDay, 15_000);
 }
 
-function save() {
+async function save(next, errorId) {
+  if (saving) return false;
+  saving = true;
+  const month = monthKey();
   try {
-    localStorage.setItem(storageKey, JSON.stringify(months));
-    storageNote = '';
-  } catch {
-    storageNote = 'La sauvegarde est indisponible. Les changements seront perdus si tu fermes cette page.';
+    months[month] = await BudgetDB.write(db, month, current(), next);
+    return true;
+  } catch (error) {
+    paragraph(errorId, error?.message === 'conflict'
+      ? 'Ce mois a changé dans un autre onglet. Recharge la page et refais ta modification.'
+      : 'Enregistrement impossible sur cet appareil. Vérifie l’espace disponible et le stockage du navigateur.');
+    return false;
+  } finally {
+    saving = false;
   }
 }
 
@@ -61,7 +77,6 @@ function view(next, focus = true) {
   activeView = next;
   for (const id of routeIds) byId(id).hidden = id !== next;
   byId('navigation').hidden = !hasReview;
-  paragraph('storage-note', storageNote);
   for (const button of byId('navigation').querySelectorAll('button')) {
     button.disabled = !hasCurrent && ['dashboard', 'history'].includes(button.dataset.view);
     if (button.dataset.view === next) button.setAttribute('aria-current', 'page');
@@ -95,7 +110,19 @@ function create(tag, className, text) {
 function renderDashboard() {
   const { plan, expenses } = current();
   const date = currentDate();
-  const { total, envelopes, daysLeft, weekStart, weekEnd } = Budget.summary(plan, expenses, date, profile(date).targets);
+  const { targets } = profile(date);
+  const { total, envelopes, daysLeft, weekStart, weekEnd } = Budget.summary(plan, expenses, date, targets);
+  const { savings, variable, margin } = Budget.allocation(plan, targets);
+  const { weekDays, monthDaysAtWeekStart } = Budget.weekRange(date);
+  const spentThisWeek = Object.values(envelopes).reduce((sum, item) => sum + item.spentThisWeek, 0);
+  paragraph('calc-plan', `Après le loyer et les charges, tu as ${money(plan.income - plan.rent - plan.fixed)}.` +
+    (savings ? ` On réserve ${money(savings)} d’épargne. Il reste ${money(variable)} pour le mois.` : ' Tu n’as rien réservé pour l’épargne.'));
+  paragraph('calc-margin', margin > 0
+    ? `Tes enveloppes totalisent ${money(variable - margin)}. La marge de ${money(margin)} compte dans le solde du mois uniquement.`
+    : 'Tes enveloppes couvrent tout le budget disponible du mois.');
+  paragraph('calc-day', `On divise chaque solde du matin par ${daysLeft} ${daysLeft === 1 ? 'jour' : 'jours'}, aujourd’hui compris. Au total, ${money(total.dailyLeft + total.spentToday)} − ${money(total.spentToday)} d’achats = ${money(total.dailyLeft)}.`);
+  paragraph('calc-week', `On multiplie chaque solde de début de semaine par ${weekDays}/${monthDaysAtWeekStart} (jours de la semaine dans le mois ÷ jours restants à cette date). Au total, ${money(total.weeklyLeft + spentThisWeek)} − ${money(spentThisWeek)} d’achats = ${money(total.weeklyLeft)}.`);
+  paragraph('calc-month', `${money(variable)} disponibles − ${money(variable - total.monthlyLeft)} d’achats = ${money(total.monthlyLeft)}.`);
   byId('today-date').textContent = longDate.format(date);
   numberAt('daily-left', total.dailyLeft);
   numberAt('today-spent', total.spentToday);
@@ -322,9 +349,8 @@ function renderWarning() {
   paragraph('expense-warning', warning);
 }
 
-function updateExpenses(expenses, message) {
-  current().expenses = expenses;
-  save();
+async function updateExpenses(expenses, message) {
+  if (!await save({ plan: current().plan, expenses }, 'expense-error')) return;
   dialog.close();
   view(activeView, false);
   if (activeView === 'history') {
@@ -338,7 +364,7 @@ budgetForm.addEventListener('input', () => {
   paragraph('budget-error', '');
   renderAllocation();
 });
-budgetForm.addEventListener('submit', event => {
+budgetForm.addEventListener('submit', async event => {
   event.preventDefault();
   const plan = planFromForm();
   if (Budget.fields.some(key => !Number.isFinite(plan[key]))) {
@@ -351,8 +377,7 @@ budgetForm.addEventListener('submit', event => {
     return;
   }
   const next = { plan, expenses: current()?.expenses || [] };
-  months[monthKey()] = next;
-  save();
+  if (!await save(next, 'budget-error')) return;
   view('dashboard');
   byId('announcement').textContent = 'Budget enregistré.';
 });
@@ -392,6 +417,7 @@ expenseForm.addEventListener('submit', event => {
 });
 
 function refreshDay() {
+  if (!months || saving) return;
   const previous = Budget.dateKey(liveDate);
   liveDate = new Date();
   const now = Budget.dateKey(liveDate);
@@ -406,8 +432,7 @@ function refreshDay() {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshDay();
 });
-window.setInterval(refreshDay, 15_000);
-view(current() ? 'dashboard' : 'welcome', false);
+start();
 
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});

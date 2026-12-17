@@ -178,7 +178,7 @@ const Budget = (() => {
     return { total, envelopes, daysLeft, weekStart, weekEnd, latestEntry };
   }
 
-  return { categories, categoriesByKey, fields, dateKey, dateFromKey, cents, spendingProfile, allocation, summary, recordedWeeks };
+  return { categories, categoriesByKey, fields, dateKey, dateFromKey, cents, spendingProfile, allocation, summary, recordedWeeks, weekRange };
 })();
 
 if (typeof module !== 'undefined') module.exports = Budget;
